@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Evaluación Piloto Entidades Patrocinadoras · CORFO</title>
+<style>
+:root {
+  /* Paleta CORFO — reservada para insights */
+  --azul: #221e7c;
+  --coral: #FD8983;
+  --menta: #78D6BB;
+  --cian: #72C7D5;
+  /* Escala neutra grafito — estructura e información secundaria */
+  --ink: #1B1B2A;
+  --graphite: #3F4453;
+  --muted: #868C9B;
+  --faint: #C4C9D4;
+  --hair: #EBEDF1;
+  --hair-2: #F2F3F6;
+  --surface: #FFFFFF;
+  --surface-2: #F8F9FB;
+  --umbral: 5.0;
+  --header-h: 58px;
+  --t: 240ms cubic-bezier(.4,0,.2,1);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: var(--surface);
+  color: var(--graphite);
+  font-size: 16px; line-height: 1.6;
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+}
+
+/* ── HEADER ── */
+#header {
+  position: sticky; top: 0; z-index: 100; height: var(--header-h);
+  background: var(--azul);
+  border-bottom: 1px solid rgba(255,255,255,.10);
+  display: flex; align-items: center; gap: 13px; padding: 0 clamp(18px, 4vw, 48px);
+}
+#header img { height: 30px; width: auto; }
+#header .sep { width: 1px; height: 22px; background: rgba(255,255,255,.24); }
+#header .h-title { color: #fff; font-size: 15.5px; font-weight: 650; letter-spacing: -.01em; }
+#header .h-sub { color: rgba(255,255,255,.62); font-size: 12px; font-weight: 500; margin-top: 1px; letter-spacing: .02em; }
+#header .h-tag { margin-left: auto; color: rgba(255,255,255,.58); font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+
+/* ── TOOLBAR (filtros minimalistas, una fila) ── */
+#toolbar {
+  position: sticky; top: var(--header-h); z-index: 90;
+  background: rgba(255,255,255,.92); backdrop-filter: saturate(180%) blur(12px);
+  border-bottom: 1px solid var(--hair);
+  display: flex; align-items: center; gap: 22px; flex-wrap: wrap;
+  padding: 11px clamp(18px, 4vw, 48px);
+}
+.tb-group { display: flex; align-items: center; gap: 9px; }
+.tb-label { font-size: 11.5px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip {
+  font-size: 14px; font-weight: 550; padding: 6px 13px; border-radius: 40px;
+  border: 1px solid var(--hair); background: var(--surface); color: var(--graphite);
+  cursor: pointer; transition: all var(--t); white-space: nowrap; line-height: 1.2;
+}
+.chip:hover { border-color: var(--faint); }
+.chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.dropdown { position: relative; }
+.dd-btn {
+  font-size: 14px; font-weight: 550; padding: 6px 13px; border-radius: 40px;
+  border: 1px solid var(--hair); background: var(--surface); color: var(--graphite);
+  cursor: pointer; transition: all var(--t); display: flex; align-items: center; gap: 6px;
+}
+.dd-btn:hover { border-color: var(--faint); }
+.dd-btn.active { border-color: var(--ink); color: var(--ink); }
+.dd-btn .caret { font-size: 9px; color: var(--muted); }
+.dd-panel {
+  position: absolute; top: calc(100% + 7px); left: 0; z-index: 120;
+  background: var(--surface); border: 1px solid var(--hair); border-radius: 12px;
+  box-shadow: 0 12px 34px rgba(20,20,45,.12); padding: 7px; min-width: 250px;
+  max-height: 340px; overflow-y: auto; display: none;
+}
+.dd-panel.open { display: block; }
+.dd-item {
+  display: flex; align-items: center; gap: 9px; padding: 8px 10px; border-radius: 8px;
+  font-size: 14px; cursor: pointer; transition: background var(--t);
+}
+.dd-item:hover { background: var(--surface-2); }
+.dd-item input { accent-color: var(--azul); width: 14px; height: 14px; }
+.dd-item.all { border-bottom: 1px solid var(--hair); border-radius: 0; margin-bottom: 4px; padding-bottom: 9px; font-weight: 650; }
+.tb-clear {
+  margin-left: auto; font-size: 13.5px; font-weight: 600; color: var(--muted);
+  background: none; border: none; cursor: pointer; padding: 5px 4px; transition: color var(--t);
+}
+.tb-clear:hover { color: var(--azul); }
+.tb-clear[hidden] { display: none; }
+
+/* ── LAYOUT ── */
+main { max-width: 1160px; margin: 0 auto; padding: 0 clamp(18px, 4vw, 48px); }
+.block { padding: 44px 0; border-bottom: 1px solid var(--hair); }
+.block:last-child { border-bottom: none; }
+.eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; color: var(--cian); margin-bottom: 12px; }
+.eyebrow.azul { color: var(--azul); }
+.b-title { font-size: 23px; font-weight: 680; color: var(--ink); letter-spacing: -.015em; margin-bottom: 6px; }
+.b-sub { font-size: 14.5px; color: var(--muted); max-width: 660px; line-height: 1.55; }
+.b-head { margin-bottom: 26px; }
+
+/* ── HERO ── */
+#hero { padding-top: 52px; }
+.hero-story {
+  font-size: clamp(24px, 3.3vw, 34px); font-weight: 350; line-height: 1.34; color: var(--ink);
+  letter-spacing: -.02em; max-width: 940px; margin-bottom: 42px;
+}
+.hero-story strong { font-weight: 680; }
+.hero-story .hl-azul { color: var(--azul); }
+.hero-story .hl-coral { color: #E8635C; }
+.kpi-row { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr; gap: clamp(16px, 3vw, 40px); align-items: end; }
+.kpi { display: flex; flex-direction: column; gap: 3px; }
+.kpi .k-label { font-size: 12.5px; font-weight: 600; color: var(--muted); letter-spacing: .02em; display: flex; align-items: center; gap: 6px; }
+.kpi .k-val { font-weight: 250; color: var(--ink); letter-spacing: -.03em; line-height: 1; font-size: clamp(38px, 5vw, 50px); }
+.kpi.hero .k-val { font-size: clamp(56px, 7.4vw, 78px); font-weight: 300; }
+.kpi .k-val .k-unit { font-size: .42em; font-weight: 500; color: var(--faint); letter-spacing: 0; margin-left: 2px; }
+.kpi .k-note { font-size: 12.5px; color: var(--muted); margin-top: 5px; }
+.k-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.k-tag { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--azul); background: rgba(34,30,124,.07); padding: 2px 7px; border-radius: 4px; }
+@media (max-width: 760px) { .kpi-row { grid-template-columns: 1fr 1fr; gap: 26px 20px; } .kpi.hero { grid-column: 1 / -1; } }
+
+/* ── CHART GENERICS ── */
+.chart { width: 100%; overflow-x: auto; }
+svg text { font-family: 'Segoe UI', system-ui, sans-serif; }
+.legend { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; font-size: 13.5px; color: var(--graphite); margin-bottom: 20px; }
+.legend .lg { display: flex; align-items: center; gap: 7px; }
+.legend .lg-dot { width: 11px; height: 11px; border-radius: 50%; }
+.legend .lg-line { width: 16px; border-top: 1px dashed var(--faint); }
+.scale-note { font-size: 12.5px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+.scale-swatch { width: 90px; height: 7px; border-radius: 4px; background: linear-gradient(90deg, var(--coral), #E9EBEF 50%, var(--menta)); }
+
+.tabs { display: inline-flex; gap: 2px; background: var(--surface-2); padding: 3px; border-radius: 40px; margin-bottom: 24px; }
+.tab { font-size: 14px; font-weight: 600; padding: 7px 17px; border-radius: 40px; border: none; background: none; color: var(--muted); cursor: pointer; transition: all var(--t); }
+.tab.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(20,20,45,.09); }
+
+/* ── TOOLTIP ── */
+#tip {
+  position: fixed; pointer-events: none; z-index: 300; opacity: 0; transition: opacity 130ms;
+  background: var(--ink); color: #fff; padding: 9px 12px; border-radius: 9px;
+  font-size: 13px; line-height: 1.5; max-width: 280px; box-shadow: 0 10px 30px rgba(0,0,0,.22);
+}
+#tip.on { opacity: 1; }
+#tip .tt-h { font-weight: 700; margin-bottom: 3px; }
+#tip .tt-muted { color: rgba(255,255,255,.6); }
+
+/* ── SOSTENIBILIDAD ── */
+.sost-note {
+  font-size: 13.5px; color: var(--graphite); background: var(--surface-2);
+  border-left: 2px solid var(--cian); border-radius: 0 8px 8px 0; padding: 11px 15px; margin-bottom: 22px; line-height: 1.6;
+}
+.sost-note.warn { border-left-color: var(--coral); }
+.sost-note strong { color: var(--ink); }
+.evidencias { margin-top: 26px; display: grid; gap: 8px; }
+.ev-title { font-size: 12.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+details.ev { border: 1px solid var(--hair); border-radius: 10px; overflow: hidden; transition: border-color var(--t); }
+details.ev[open] { border-color: var(--faint); }
+details.ev summary { cursor: pointer; padding: 13px 16px; font-size: 14.5px; font-weight: 600; color: var(--ink); list-style: none; display: flex; align-items: center; gap: 10px; }
+details.ev summary::-webkit-details-marker { display: none; }
+details.ev summary .ev-mark { color: var(--cian); font-size: 12px; transition: transform var(--t); }
+details.ev[open] summary .ev-mark { transform: rotate(90deg); }
+details.ev summary .ev-score { margin-left: auto; font-size: 13px; font-weight: 700; color: var(--graphite); font-variant-numeric: tabular-nums; }
+details.ev .ev-body { padding: 0 16px 16px; font-size: 14px; color: var(--graphite); line-height: 1.7; white-space: pre-wrap; }
+
+/* ── DATA TABLE (accesibilidad) ── */
+.table-toggle { font-size: 13px; font-weight: 600; color: var(--muted); background: none; border: none; cursor: pointer; padding: 4px 0; margin-top: 14px; }
+.table-toggle:hover { color: var(--azul); }
+.dtable { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 14px; font-variant-numeric: tabular-nums; }
+.dtable[hidden] { display: none; }
+.dtable th { text-align: left; font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); padding: 9px 12px; border-bottom: 1px solid var(--hair); }
+.dtable th.num, .dtable td.num { text-align: right; }
+.dtable td { padding: 9px 12px; border-bottom: 1px solid var(--hair-2); color: var(--graphite); }
+.dtable tr:hover td { background: var(--surface-2); }
+
+/* ── RESPONSE ── */
+.resp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 44px; }
+@media (max-width: 760px) { .resp-grid { grid-template-columns: 1fr; gap: 32px; } }
+.resp-sub { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 16px; }
+.rrow { display: grid; grid-template-columns: 130px 1fr 50px; align-items: center; gap: 12px; margin-bottom: 14px; }
+.rrow .r-name { font-size: 14px; color: var(--graphite); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rrow .r-track { height: 8px; background: var(--hair); border-radius: 4px; overflow: hidden; }
+.rrow .r-fill { height: 100%; border-radius: 4px; transition: width 600ms cubic-bezier(.4,0,.2,1); }
+.rrow .r-pct { font-size: 14px; font-weight: 700; color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
+
+#footer { text-align: center; padding: 30px 0 40px; font-size: 12.5px; color: var(--faint); }
+
+/* ── LOADING ── */
+#loading { position: fixed; inset: 0; z-index: 400; background: var(--surface); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 15px; transition: opacity 400ms; }
+#loading img { height: 44px; opacity: .85; }
+#loading .lt { font-size: 13.5px; color: var(--muted); }
+.spin { width: 30px; height: 30px; border: 2.5px solid var(--hair); border-top-color: var(--azul); border-radius: 50%; animation: sp .7s linear infinite; }
+@keyframes sp { to { transform: rotate(360deg); } }
+
+@media print { #toolbar, #loading { display: none; } .block { page-break-inside: avoid; } }
+</style>
+</head>
+<body data-palette="#221e7c,#72C7D5,#78D6BB,#FD8983">
+
+<div id="loading"><img src="logo corfo.png" alt="CORFO" onerror="this.style.display='none'"><div class="spin"></div><div class="lt">Cargando informe…</div></div>
+
+<header id="header">
+  <img src="logo corfo.png" alt="CORFO" onerror="this.style.display='none'">
+  <div class="sep"></div>
+  <div>
+    <div class="h-title">Evaluación Piloto · Entidades Patrocinadoras</div>
+    <div class="h-sub">Resultados agregados · Uso interno CORFO</div>
+  </div>
+  <div class="h-tag" id="h-tag">Vista general</div>
+</header>
+
+<div id="toolbar">
+  <div class="tb-group">
+    <span class="tb-label">Entidad</span>
+    <div class="dropdown" id="dd-entidad">
+      <button class="dd-btn" id="dd-entidad-btn" aria-haspopup="true" aria-expanded="false">Todas <span class="caret">▾</span></button>
+      <div class="dd-panel" id="dd-entidad-panel" role="menu"></div>
+    </div>
+  </div>
+  <div class="tb-group">
+    <span class="tb-label">Región</span>
+    <div class="dropdown" id="dd-region">
+      <button class="dd-btn" id="dd-region-btn" aria-haspopup="true" aria-expanded="false">Todas <span class="caret">▾</span></button>
+      <div class="dd-panel" id="dd-region-panel" role="menu"></div>
+    </div>
+  </div>
+  <button class="tb-clear" id="btn-clear" hidden>Limpiar filtros</button>
+</div>
+
+<main>
+  <!-- HERO -->
+  <section class="block" id="hero">
+    <div class="eyebrow azul">Evaluación piloto · Síntesis</div>
+    <p class="hero-story" id="hero-story"></p>
+    <div class="kpi-row" id="kpi-row"></div>
+  </section>
+
+  <!-- DUMBBELL: comparación por entidad -->
+  <section class="block" id="sec-entidad">
+    <div class="b-head">
+      <div class="eyebrow">Desempeño por entidad</div>
+      <h2 class="b-title">Formalización frente a Ejecución &amp; Monitoreo</h2>
+      <p class="b-sub">Promedio de cada entidad en las dos encuestas respondidas por ejecutivos de Corfo. La distancia entre puntos revela la consistencia entre etapas.</p>
+    </div>
+    <div class="legend" id="legend-dumbbell"></div>
+    <div class="chart" id="chart-dumbbell"></div>
+    <button class="table-toggle" data-target="tbl-dumbbell">Ver tabla de datos</button>
+    <table class="dtable" id="tbl-dumbbell" hidden></table>
+  </section>
+
+  <!-- LOLLIPOP: por pregunta -->
+  <section class="block" id="sec-preguntas">
+    <div class="b-head">
+      <div class="eyebrow">Detalle por pregunta</div>
+      <h2 class="b-title">Promedio por pregunta</h2>
+      <p class="b-sub">Promedio de cada pregunta en escala 1–7. El color indica la posición respecto al umbral de 5,0: verde sobre el umbral, coral bajo el umbral.</p>
+    </div>
+    <div class="tabs" id="tabs-q">
+      <button class="tab active" data-tab="formalizacion">Formalización</button>
+      <button class="tab" data-tab="seguimiento">Ejecución y Monitoreo</button>
+    </div>
+    <div class="chart" id="chart-lollipop"></div>
+  </section>
+
+  <!-- SOSTENIBILIDAD -->
+  <section class="block" id="sec-sost">
+    <div class="b-head">
+      <div class="eyebrow azul">Sostenibilidad y equidad de género</div>
+      <h2 class="b-title">Auto-evaluación de las entidades</h2>
+      <p class="b-sub">A diferencia de las encuestas anteriores, esta la responde la propia entidad sobre sus prácticas ambientales y de equidad.</p>
+    </div>
+    <div class="sost-note" id="sost-note"></div>
+    <div class="scale-note" style="margin-bottom:18px"><span>Bajo</span><span class="scale-swatch"></span><span>Alto</span><span style="margin-left:6px">· escala 1–7, umbral 5,0</span></div>
+    <div class="chart" id="chart-sost"></div>
+    <div class="evidencias" id="sost-evidencias"></div>
+  </section>
+
+  <!-- REGIONAL -->
+  <section class="block" id="sec-region">
+    <div class="b-head">
+      <div class="eyebrow">Dispersión territorial</div>
+      <h2 class="b-title">Promedio general por región</h2>
+      <p class="b-sub">Promedio combinado de Formalización y Ejecución &amp; Monitoreo, ordenado de norte a sur. Solo se muestran regiones con respuestas en la selección actual.</p>
+    </div>
+    <div class="scale-note" style="margin-bottom:20px"><span>1</span><span class="scale-swatch"></span><span>7</span><span style="margin-left:6px">· línea = umbral 5,0</span></div>
+    <div class="chart" id="chart-region"></div>
+    <button class="table-toggle" data-target="tbl-region">Ver tabla de datos</button>
+    <table class="dtable" id="tbl-region" hidden></table>
+  </section>
+
+  <!-- COBERTURA -->
+  <section class="block" id="sec-resp">
+    <div class="b-head">
+      <div class="eyebrow">Cobertura del piloto</div>
+      <h2 class="b-title">Tasa de respuesta</h2>
+      <p class="b-sub" id="resp-sub"></p>
+    </div>
+    <div class="resp-grid">
+      <div>
+        <div class="resp-sub">Por encuesta</div>
+        <div id="resp-encuesta"></div>
+      </div>
+      <div>
+        <div class="resp-sub">Por entidad</div>
+        <div id="resp-entidad"></div>
+      </div>
+    </div>
+  </section>
+
+  <div id="footer">Informe interno CORFO · Piloto de Evaluación de Entidades Patrocinadoras</div>
+</main>
+
+<div id="tip"></div>
+
+<!-- DATA_BEGIN -->
+<script>
+// Auto-generado por procesar_datos.py — no editar manualmente
+window.DATA_RECORDS = {"formalizacion": [{"entidad": "Chrysalis", "region": "Región de Tarapacá", "rol": "Regional", "scores": [3, 6, 7, 7, 6]}, {"entidad": "UDD VENTURES", "region": "Región de Tarapacá", "rol": "Regional", "scores": [4, 6, 6, 7, 7]}, {"entidad": "INNOVATORIUM", "region": "Región Metropolitana de Santiago", "rol": "Regional", "scores": [2, 2, 3, 2, 2]}, {"entidad": "UDD VENTURES", "region": "Región Metropolitana de Santiago", "rol": "Regional", "scores": [5, 5, 5, 6, 5]}, {"entidad": "Chrysalis", "region": "Región del Libertador General Bernardo O'Higgins", "rol": "Regional", "scores": [6, 6, 6, 6, 6]}, {"entidad": "INNOVATORIUM", "region": "Región del Libertador General Bernardo O'Higgins", "rol": "Regional", "scores": [2, 2, 2, 2, 2]}, {"entidad": "UDD VENTURES", "region": "Región del Libertador General Bernardo O'Higgins", "rol": "Regional", "scores": [6, 6, 6, 6, 6]}, {"entidad": "Chrysalis", "region": "Región del Maule", "rol": "Regional", "scores": [6, 6, 6, 6, 6]}, {"entidad": "IncubaUDEC", "region": "Región del Maule", "rol": "Regional", "scores": [6, 6, 6, 6, 6]}, {"entidad": "UDD VENTURES", "region": "Región del Maule", "rol": "Regional", "scores": [6, 6, 6, 6, 6]}, {"entidad": "UDD VENTURES", "region": "Región de Ñuble", "rol": "Regional", "scores": [7, 7, 6, 7, 6]}, {"entidad": "IncubaUDEC", "region": "Región de Ñuble", "rol": "Regional", "scores": [7, 7, 6, 7, 6]}, {"entidad": "UDD VENTURES", "region": "Región de La Araucanía", "rol": "Regional", "scores": [6, 6, 6, 7, 6]}, {"entidad": "UDD VENTURES", "region": "Nacional", "rol": "Nacional", "scores": [7, 7, 6, 7, 7]}, {"entidad": "IncubaUDEC", "region": "Nacional", "rol": "Nacional", "scores": [6, 6, 5, 6, 5]}, {"entidad": "INNOVATORIUM", "region": "Nacional", "rol": "Nacional", "scores": [7, 7, 5, 7, 6]}, {"entidad": "Chrysalis", "region": "Nacional", "rol": "Nacional", "scores": [7, 7, 6, 6, 6]}, {"entidad": "Chrysalis", "region": "Región de Valparaíso", "rol": "Regional", "scores": [7, 7, 7, 7, 7]}, {"entidad": "Chrysalis", "region": "Región de Valparaíso", "rol": "Regional", "scores": [7, 7, 7, 7, 7]}, {"entidad": "INNOVATORIUM", "region": "Región de Atacama", "rol": "Regional", "scores": [7, 6, 6, 7, 7]}, {"entidad": "Chrysalis", "region": "Región de Atacama", "rol": "Regional", "scores": [7, 7, 6, 7, 7]}, {"entidad": "INNOVATORIUM", "region": "Región de Los Lagos", "rol": "Regional", "scores": [6, 1, 2, 4, 2]}, {"entidad": "UDD VENTURES", "region": "Nacional", "rol": "Nacional", "scores": [6, 5, 5, 6, 6]}, {"entidad": "IncubaUDEC", "region": "Nacional", "rol": "Nacional", "scores": [5, 5, 4, 5, 5]}, {"entidad": "INNOVATORIUM", "region": "Nacional", "rol": "Nacional", "scores": [6, 5, 5, 6, 6]}, {"entidad": "Chrysalis", "region": "Nacional", "rol": "Nacional", "scores": [5, 6, 5, 6, 6]}, {"entidad": "IncubaUDEC", "region": "Región de Los Ríos", "rol": "Regional", "scores": [7, 7, 6, 7, 7]}, {"entidad": "UDD VENTURES", "region": "Región de Los Ríos", "rol": "Regional", "scores": [6, 7, 6, 7, 7]}], "seguimiento": [{"entidad": "IncubaUDEC", "region": "Región de Ñuble", "rol": "Regional", "scores": [6, 6, 7, 6, 7, 6]}, {"entidad": "Chrysalis", "region": "Región de Valparaíso", "rol": "Regional", "scores": [7, 7, 7, 6, 6, 6]}, {"entidad": "INNOVATORIUM", "region": "Región de Valparaíso", "rol": "Regional", "scores": [7, 7, 6, 6, 7, 7]}, {"entidad": "IncubaUDEC", "region": "Región del Biobío", "rol": "Regional", "scores": [6, 7, 6, 5, 5, 6]}, {"entidad": "INNOVATORIUM", "region": "Región del Biobío", "rol": "Regional", "scores": [6, 7, 7, 6, 6, 6]}, {"entidad": "UDD VENTURES", "region": "Región del Biobío", "rol": "Regional", "scores": [7, 7, 6, 6, 7, 6]}, {"entidad": "UDD VENTURES", "region": "Región Metropolitana de Santiago", "rol": "Regional", "scores": [6, 5, 4, 3, 4, 5]}, {"entidad": "INNOVATORIUM", "region": "Región de La Araucanía", "rol": "Regional", "scores": [5, 5, 5, 5, 5, 5]}, {"entidad": "Chrysalis", "region": "Región del Maule", "rol": "Regional", "scores": [6, 6, 5, 5, 5, 6]}, {"entidad": "IncubaUDEC", "region": "Región del Maule", "rol": "Regional", "scores": [3, 4, 4, 3, 5, 4]}, {"entidad": "IncubaUDEC", "region": "Región Metropolitana de Santiago", "rol": "Regional", "scores": [7, 6, 7, 6, 7, 7]}, {"entidad": "IncubaUDEC", "region": "Región Metropolitana de Santiago", "rol": "Regional", "scores": [7, 6, 7, 6, 7, 7]}, {"entidad": "INNOVATORIUM", "region": "Región del Libertador General Bernardo O'Higgins", "rol": "Regional", "scores": [2, 3, 2, 1, 1, 1]}, {"entidad": "INNOVATORIUM", "region": "Región de Arica y Parinacota", "rol": "Regional", "scores": [6, 6, 7, 4, 7, 6]}, {"entidad": "Chrysalis", "region": "Región de Valparaíso", "rol": "Regional", "scores": [6, 7, 6, 7, 7, 6]}, {"entidad": "INNOVATORIUM", "region": "Región de Arica y Parinacota", "rol": "Regional", "scores": [4, 5, 4, 4, 4, 4]}, {"entidad": "UDD VENTURES", "region": "Región del Maule", "rol": "Regional", "scores": [6, 6, 6, 5, 4, 6]}, {"entidad": "UDD VENTURES", "region": "Región de Tarapacá", "rol": "Regional", "scores": [7, 7, 7, 7, 7, 7]}, {"entidad": "INNOVATORIUM", "region": "Región de Tarapacá", "rol": "Regional", "scores": [4, 4, 4, 4, 4, 4]}, {"entidad": "Chrysalis", "region": "Región de Tarapacá", "rol": "Regional", "scores": [7, 7, 7, 7, 7, 7]}, {"entidad": "IncubaUDEC", "region": "Región del Biobío", "rol": "Regional", "scores": [7, 7, 7, 7, 7, 7]}, {"entidad": "INNOVATORIUM", "region": "Región del Libertador General Bernardo O'Higgins", "rol": "Regional", "scores": [2, 2, 2, 2, 1, 2]}, {"entidad": "INNOVATORIUM", "region": "Región de Antofagasta", "rol": "Regional", "scores": [2, 7, 5, 5, 6, 5]}, {"entidad": "INNOVATORIUM", "region": "Región de Ñuble", "rol": "Regional", "scores": [6, 7, 6, 7, 5, 6]}, {"entidad": "INNOVATORIUM", "region": "Región Metropolitana de Santiago", "rol": "Regional", "scores": [5, 5, 3, 2, 2, 2]}, {"entidad": "UDD VENTURES", "region": "Región Metropolitana de Santiago", "rol": "Regional", "scores": [6, 6, 6, 6, 6, 6]}, {"entidad": "INNOVATORIUM", "region": "Región de Atacama", "rol": "Regional", "scores": [2, 6, 6, 6, 5, 6]}, {"entidad": "INNOVATORIUM", "region": "Región Metropolitana de Santiago", "rol": "Regional", "scores": [7, 6, 6, 5, 6, 6]}, {"entidad": "UDD VENTURES", "region": "Región Metropolitana de Santiago", "rol": "Regional", "scores": [6, 6, 6, 5, 6, 6]}, {"entidad": "IncubaUDEC", "region": "Región Metropolitana de Santiago", "rol": "Regional", "scores": [6, 6, 5, 4, 5, 6]}, {"entidad": "INNOVATORIUM", "region": "Región de Atacama", "rol": "Regional", "scores": [7, 4, 6, 6, 6, 6]}, {"entidad": "IncubaUDEC", "region": "Región Metropolitana de Santiago", "rol": "Regional", "scores": [7, 7, 7, 6, 7, 7]}, {"entidad": "INNOVATORIUM", "region": "Región Metropolitana de Santiago", "rol": "Regional", "scores": [6, 7, 7, 7, 7, 7]}, {"entidad": "UDD VENTURES", "region": "Región Metropolitana de Santiago", "rol": "Regional", "scores": [7, 3, 7, 7, 7, 7]}, {"entidad": "Chrysalis", "region": "Región Metropolitana de Santiago", "rol": "Regional", "scores": [7, 7, 7, 7, 7, 7]}, {"entidad": "Chrysalis", "region": "Región de Coquimbo", "rol": "Regional", "scores": [6, 4, 5, 6, 5, 6]}, {"entidad": "Chrysalis", "region": "Región de Coquimbo", "rol": "Regional", "scores": [7, 7, 6, 6, 4, 6]}, {"entidad": "INNOVATORIUM", "region": "Región de Los Ríos", "rol": "Regional", "scores": [6, 5, 6, 6, 6, 6]}, {"entidad": "Chrysalis", "region": "Región de Valparaíso", "rol": "Regional", "scores": [5, 6, 5, 6, 6, 6]}, {"entidad": "INNOVATORIUM", "region": "Región de Valparaíso", "rol": "Regional", "scores": [6, 6, 6, 6, 6, 6]}, {"entidad": "IncubaUDEC", "region": "Región de Valparaíso", "rol": "Regional", "scores": [6, 6, 6, 6, 6, 6]}, {"entidad": "Chrysalis", "region": "Región de Valparaíso", "rol": "Regional", "scores": [6, 6, 5, 6, 3, 5]}, {"entidad": "INNOVATORIUM", "region": "Región Metropolitana de Santiago", "rol": "Regional", "scores": [5, 5, 3, 3, 3, 2]}, {"entidad": "UDD VENTURES", "region": "Región Metropolitana de Santiago", "rol": "Regional", "scores": [7, 7, 7, 7, 7, 7]}, {"entidad": "Chrysalis", "region": "Región Metropolitana de Santiago", "rol": "Regional", "scores": [6, 6, 6, 6, 6, 6]}, {"entidad": "IncubaUDEC", "region": "Región Metropolitana de Santiago", "rol": "Regional", "scores": [6, 6, 6, 6, 6, 6]}, {"entidad": "UDD VENTURES", "region": "Región Metropolitana de Santiago", "rol": "Regional", "scores": [5, 6, 7, 5, 7, 7]}, {"entidad": "Chrysalis", "region": "Región Metropolitana de Santiago", "rol": "Regional", "scores": [4, 2, 3, 2, 3, 3]}, {"entidad": "IncubaUDEC", "region": "Región Metropolitana de Santiago", "rol": "Regional", "scores": [1, 2, 1, 2, 3, 2]}, {"entidad": "IncubaUDEC", "region": "Región Metropolitana de Santiago", "rol": "Regional", "scores": [6, 6, 6, 6, 6, 6]}, {"entidad": "INNOVATORIUM", "region": "Región Metropolitana de Santiago", "rol": "Regional", "scores": [6, 6, 6, 6, 6, 6]}, {"entidad": "UDD VENTURES", "region": "Región Metropolitana de Santiago", "rol": "Regional", "scores": [6, 5, 6, 5, 6, 5]}, {"entidad": "IncubaUDEC", "region": "Región Metropolitana de Santiago", "rol": "Regional", "scores": [6, 6, 6, 6, 6, 6]}, {"entidad": "UDD VENTURES", "region": "Región Metropolitana de Santiago", "rol": "Regional", "scores": [7, 7, 7, 7, 7, 7]}, {"entidad": "Chrysalis", "region": "Región del Libertador General Bernardo O'Higgins", "rol": "Regional", "scores": [6, 6, 7, 6, 7, 6]}, {"entidad": "INNOVATORIUM", "region": "Región del Libertador General Bernardo O'Higgins", "rol": "Regional", "scores": [6, 6, 6, 5, 4, 6]}, {"entidad": "UDD VENTURES", "region": "Región del Maule", "rol": "Regional", "scores": [6, 6, 6, 6, 6, 6]}, {"entidad": "UDD VENTURES", "region": "Región del Maule", "rol": "Regional", "scores": [6, 6, 6, 6, 6, 6]}, {"entidad": "INNOVATORIUM", "region": "Región del Libertador General Bernardo O'Higgins", "rol": "Regional", "scores": [5, 6, 5, 5, 4, 6]}, {"entidad": "INNOVATORIUM", "region": "Región del Libertador General Bernardo O'Higgins", "rol": "Regional", "scores": [6, 7, 6, 5, 7, 6]}, {"entidad": "UDD VENTURES", "region": "Región del Libertador General Bernardo O'Higgins", "rol": "Regional", "scores": [7, 7, 6, 6, 7, 6]}, {"entidad": "INNOVATORIUM", "region": "Región de Los Lagos", "rol": "Regional", "scores": [6, 6, 5, 5, 6, 6]}, {"entidad": "IncubaUDEC", "region": "Región del Biobío", "rol": "Regional", "scores": [5, 6, 6, 6, 6, 6]}, {"entidad": "IncubaUDEC", "region": "Región del Biobío", "rol": "Regional", "scores": [7, 7, 6, 6, 6, 6]}, {"entidad": "INNOVATORIUM", "region": "Región del Maule", "rol": "Regional", "scores": [6, 6, 4, 4, 6, 6]}, {"entidad": "IncubaUDEC", "region": "Región del Biobío", "rol": "Regional", "scores": [6, 6, 6, 6, 6, 6]}, {"entidad": "IncubaUDEC", "region": "Región del Biobío", "rol": "Regional", "scores": [6, 6, 7, 6, 7, 6]}, {"entidad": "UDD VENTURES", "region": "Región del Biobío", "rol": "Regional", "scores": [7, 6, 6, 6, 7, 6]}, {"entidad": "INNOVATORIUM", "region": "Región de La Araucanía", "rol": "Regional", "scores": [6, 6, 5, 5, 5, 6]}, {"entidad": "INNOVATORIUM", "region": "Región de La Araucanía", "rol": "Regional", "scores": [5, 5, 6, 5, 6, 6]}, {"entidad": "INNOVATORIUM", "region": "Región de La Araucanía", "rol": "Regional", "scores": [5, 5, 5, 5, 6, 5]}, {"entidad": "UDD VENTURES", "region": "Región de La Araucanía", "rol": "Regional", "scores": [6, 6, 6, 5, 7, 6]}, {"entidad": "Chrysalis", "region": "Región de Los Lagos", "rol": "Regional", "scores": [7, 7, 7, 6, 7, 6]}, {"entidad": "INNOVATORIUM", "region": "Región de Los Ríos", "rol": "Regional", "scores": [6, 7, 7, 7, 6, 7]}, {"entidad": "UDD VENTURES", "region": "Región de Los Ríos", "rol": "Regional", "scores": [7, 7, 7, 7, 6, 7]}, {"entidad": "INNOVATORIUM", "region": "Región de Aysén del General Carlos Ibáñez del Campo", "rol": "Regional", "scores": [5, 6, 4, 4, 3, 4]}, {"entidad": "INNOVATORIUM", "region": "Región de Magallanes y de la Antártica Chilena", "rol": "Regional", "scores": [6, 6, 6, 6, 6, 7]}, {"entidad": "UDD VENTURES", "region": "Región de Magallanes y de la Antártica Chilena", "rol": "Regional", "scores": [6, 6, 6, 6, 6, 6]}, {"entidad": "IncubaUDEC", "region": "Región del Biobío", "rol": "Regional", "scores": [6, 6, 6, 6, 6, 6]}], "sostenibilidad": [{"entidad": "INNOVATORIUM", "scores": [5, 7, 6, 5, 7], "evidencia": "Nuestras principales evidencias corresponden a la implementación de la Política de Equidad y Sostenibilidad 2024-2025 de Innovatorium, mediante la cual hemos establecido lineamientos concretos en materia de igualdad de género, inclusión, sostenibilidad y apoyo a emprendimientos responsables. En equidad de género, hemos promovido la participación de mujeres en roles de liderazgo, lo que se refleja en que nuestra gerencia general es liderada por una mujer, además del acompañamiento activo que entregamos a emprendedoras para el desarrollo de sus proyectos, acceso a financiamiento, validación y escalamiento de sus negocios. Asimismo, hemos realizado eventos especializados para fomentar la participación femenina en el ecosistema emprendedor, logrando un aumento del 70% en nuestra cartera de proyectos liderados por mujeres.\n\nEn materia de sostenibilidad, hemos priorizado una operación interna de bajo impacto medioambiental mediante la ejecución de servicios digitales, reduciendo traslados y uso de recursos. Además, hemos impulsado capacitaciones y asesorías para que los emprendimientos incorporen prácticas sostenibles, tecnologías limpias, economía circular y modelos de negocio responsables desde etapas tempranas. También hemos generado alianzas con empresas, startups y laboratorios especializados en sostenibilidad, biomateriales e I+D, fortaleciendo nuestra capacidad de acompañamiento a proyectos con impacto ambiental positivo. Estas acciones se complementan con políticas de tolerancia cero frente al acoso y la discriminación, junto con canales de denuncia confidenciales que permiten resguardar un entorno inclusivo, diverso y respetuoso. \n\nEn este momento nos encontramos evaluando nuestra operación para actualizar nuestra Política de Equidad y Sostenibilidad durante el segundo semestre."}, {"entidad": "UDD VENTURES", "scores": [4, 4, 4, 4, 4], "evidencia": "respuestas a proceso de prueba piloto"}, {"entidad": "IncubaUDEC", "scores": [5, 7, 5, 5, 7], "evidencia": "IncubaUdeC incorpora los principios de equidad de género y sostenibilidad como ejes transversales en la ejecución de sus programas y en su gestión interna. Entre las principales acciones implementadas se encuentran la promoción de convocatorias abiertas e inclusivas, la aplicación de criterios de igualdad de oportunidades en la participación de emprendedores, mentores, relatores y el desarrollo de actividades que incluyan criterios de equidad de género y sostenibilidad, permitiendo formar al equipo interno como a la comunidad. \nLa incubadora realiza el seguimiento de indicadores asociados a la ejecución de sus programas, registrando información sobre participación, cobertura, cumplimiento de metas y satisfacción de las actividades, desagregando datos por género y industrias de impacto."}], "preguntas_formalizacion": ["El convenio se firmó dentro del plazo establecido y conforme a las instrucciones enviadas por Corfo.", "Las garantías fueron entregadas en los plazos establecidos y conforme a las instrucciones enviadas por Corfo.", "La entidad se encuentra al día con los requisitos necesarios para formalizar y realizar el pago correspondiente.", "La comunicación con la entidad es fluida y permitió resolver dudas y requerimientos durante el proceso de formalización.", "En general, la entidad cumplió adecuadamente con el proceso completo de formalización de este proyecto."], "preguntas_seguimiento": ["La entidad presentó los reportes de avance dentro de los plazos establecidos.", "La información contenida en los reportes fue clara y completa.", "El soporte técnico brindado por la entidad permitió resolver oportunamente las incidencias del proyecto.", "La entidad gestionó de manera proactiva los riesgos y desvíos identificados.", "La comunicación de la entidad con el equipo técnico de Corfo fue fluida y eficiente.", "En general, la calidad de la supervisión y monitoreo de la ejecución por parte de la entidad fue satisfactoria."], "preguntas_sostenibilidad": ["Nuestra entidad cuenta con un sistema formalizado para medir y reducir la huella de carbono o consumo energético.", "Hemos implementado políticas internas de equidad de género y diversidad en contratación y promoción de personal.", "Realizamos capacitaciones periódicas sobre prácticas sostenibles y de inclusión de género con nuestro equipo.", "Monitoreamos de manera regular indicadores ambientales y sociales relevantes para nuestras operaciones.", "Promovemos activamente prácticas sostenibles y de equidad de género en las actividades para emprendedores."]};
+window.DATA_SUMMARY = {"promedio_general": 5.72, "promedio_formalizacion": 5.76, "promedio_seguimiento": 5.68, "tasa_respuesta_general": 0.7744, "total_evaluaciones": 133, "contestadas": 103, "umbral": 5.0, "alertas": [], "n_formalizacion": 31, "n_seguimiento": 80, "entidades": ["Chrysalis", "INNOVATORIUM", "IncubaUDEC", "UDD VENTURES"], "regiones": ["Nacional", "Región Metropolitana de Santiago", "Región de Antofagasta", "Región de Arica y Parinacota", "Región de Atacama", "Región de Aysén del General Carlos Ibáñez del Campo", "Región de Coquimbo", "Región de La Araucanía", "Región de Los Lagos", "Región de Los Ríos", "Región de Magallanes y de la Antártica Chilena", "Región de Tarapacá", "Región de Valparaíso", "Región de Ñuble", "Región del Biobío", "Región del Libertador General Bernardo O'Higgins", "Región del Maule"], "promedio_sostenibilidad": 5.27, "n_sostenibilidad": 3};
+window.DATA_RESPONSE_RATE = {"total": {"total": 133, "contestadas": 103, "tasa": 0.7744}, "formalizacion": {"total": 30, "contestadas": 27, "tasa": 0.9}, "seguimiento": {"total": 103, "contestadas": 76, "tasa": 0.7379}, "por_rol": {"Nacional": {"total": 8, "contestadas": 8, "tasa": 1.0}, "Regional": {"total": 125, "contestadas": 95, "tasa": 0.76}}, "por_entidad": {"Chrysalis": {"general": {"total": 23, "contestadas": 20, "tasa": 0.8696}, "formalizacion": {"total": 8, "contestadas": 7, "tasa": 0.875}, "seguimiento": {"total": 15, "contestadas": 13, "tasa": 0.8667}}, "INNOVATORIUM": {"general": {"total": 48, "contestadas": 35, "tasa": 0.7292}, "formalizacion": {"total": 7, "contestadas": 6, "tasa": 0.8571}, "seguimiento": {"total": 41, "contestadas": 29, "tasa": 0.7073}}, "IncubaUDEC": {"general": {"total": 28, "contestadas": 22, "tasa": 0.7857}, "formalizacion": {"total": 6, "contestadas": 5, "tasa": 0.8333}, "seguimiento": {"total": 22, "contestadas": 17, "tasa": 0.7727}}, "UDD VENTURES": {"general": {"total": 34, "contestadas": 26, "tasa": 0.7647}, "formalizacion": {"total": 9, "contestadas": 9, "tasa": 1.0}, "seguimiento": {"total": 25, "contestadas": 17, "tasa": 0.68}}}, "por_region": {"Nacional": {"general": {"total": 8, "contestadas": 8, "tasa": 1.0}, "formalizacion": {"total": 8, "contestadas": 8, "tasa": 1.0}, "seguimiento": {"total": 0, "contestadas": 0, "tasa": 0}}, "Región Metropolitana de Santiago": {"general": {"total": 33, "contestadas": 26, "tasa": 0.7879}, "formalizacion": {"total": 3, "contestadas": 2, "tasa": 0.6667}, "seguimiento": {"total": 30, "contestadas": 24, "tasa": 0.8}}, "Región de Antofagasta": {"general": {"total": 1, "contestadas": 1, "tasa": 1.0}, "formalizacion": {"total": 0, "contestadas": 0, "tasa": 0}, "seguimiento": {"total": 1, "contestadas": 1, "tasa": 1.0}}, "Región de Arica y Parinacota": {"general": {"total": 2, "contestadas": 2, "tasa": 1.0}, "formalizacion": {"total": 0, "contestadas": 0, "tasa": 0}, "seguimiento": {"total": 2, "contestadas": 2, "tasa": 1.0}}, "Región de Atacama": {"general": {"total": 5, "contestadas": 4, "tasa": 0.8}, "formalizacion": {"total": 2, "contestadas": 2, "tasa": 1.0}, "seguimiento": {"total": 3, "contestadas": 2, "tasa": 0.6667}}, "Región de Aysén del General Carlos Ibáñez del Campo": {"general": {"total": 1, "contestadas": 1, "tasa": 1.0}, "formalizacion": {"total": 0, "contestadas": 0, "tasa": 0}, "seguimiento": {"total": 1, "contestadas": 1, "tasa": 1.0}}, "Región de Coquimbo": {"general": {"total": 5, "contestadas": 2, "tasa": 0.4}, "formalizacion": {"total": 1, "contestadas": 0, "tasa": 0.0}, "seguimiento": {"total": 4, "contestadas": 2, "tasa": 0.5}}, "Región de La Araucanía": {"general": {"total": 7, "contestadas": 5, "tasa": 0.7143}, "formalizacion": {"total": 1, "contestadas": 1, "tasa": 1.0}, "seguimiento": {"total": 6, "contestadas": 4, "tasa": 0.6667}}, "Región de Los Lagos": {"general": {"total": 5, "contestadas": 3, "tasa": 0.6}, "formalizacion": {"total": 1, "contestadas": 1, "tasa": 1.0}, "seguimiento": {"total": 4, "contestadas": 2, "tasa": 0.5}}, "Región de Los Ríos": {"general": {"total": 7, "contestadas": 5, "tasa": 0.7143}, "formalizacion": {"total": 2, "contestadas": 2, "tasa": 1.0}, "seguimiento": {"total": 5, "contestadas": 3, "tasa": 0.6}}, "Región de Magallanes y de la Antártica Chilena": {"general": {"total": 6, "contestadas": 2, "tasa": 0.3333}, "formalizacion": {"total": 1, "contestadas": 0, "tasa": 0.0}, "seguimiento": {"total": 5, "contestadas": 2, "tasa": 0.4}}, "Región de Tarapacá": {"general": {"total": 5, "contestadas": 5, "tasa": 1.0}, "formalizacion": {"total": 2, "contestadas": 2, "tasa": 1.0}, "seguimiento": {"total": 3, "contestadas": 3, "tasa": 1.0}}, "Región de Valparaíso": {"general": {"total": 11, "contestadas": 8, "tasa": 0.7273}, "formalizacion": {"total": 1, "contestadas": 1, "tasa": 1.0}, "seguimiento": {"total": 10, "contestadas": 7, "tasa": 0.7}}, "Región de Ñuble": {"general": {"total": 4, "contestadas": 4, "tasa": 1.0}, "formalizacion": {"total": 2, "contestadas": 2, "tasa": 1.0}, "seguimiento": {"total": 2, "contestadas": 2, "tasa": 1.0}}, "Región del Biobío": {"general": {"total": 14, "contestadas": 9, "tasa": 0.6429}, "formalizacion": {"total": 0, "contestadas": 0, "tasa": 0}, "seguimiento": {"total": 14, "contestadas": 9, "tasa": 0.6429}}, "Región del Libertador General Bernardo O'Higgins": {"general": {"total": 10, "contestadas": 10, "tasa": 1.0}, "formalizacion": {"total": 3, "contestadas": 3, "tasa": 1.0}, "seguimiento": {"total": 7, "contestadas": 7, "tasa": 1.0}}, "Región del Maule": {"general": {"total": 9, "contestadas": 8, "tasa": 0.8889}, "formalizacion": {"total": 3, "contestadas": 3, "tasa": 1.0}, "seguimiento": {"total": 6, "contestadas": 5, "tasa": 0.8333}}}};
+</script>
+<!-- DATA_END -->
+<script src="vendor/d3.v7.min.js"></script>
+<script>
+if (typeof window.d3 === 'undefined') document.write('<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"><\/script>');
+</script>
+<script>
+"use strict";
+// ══════════════════════════════════════════════════════════════════════════════
+//  ESTADO Y CONSTANTES
+// ══════════════════════════════════════════════════════════════════════════════
+const state = { filters: { entidad: new Set(), region: new Set() }, tabQ: 'formalizacion', data: null, resp: null, summary: null };
+const UMBRAL = 5.0;
+const COLOR = { azul: '#221e7c', coral: '#FD8983', menta: '#78D6BB', cian: '#72C7D5', ink: '#1B1B2A', graphite: '#3F4453', muted: '#868C9B', faint: '#C4C9D4', hair: '#EBEDF1' };
+// Escala divergente para puntaje (coral→gris neutro→menta), centrada en el umbral
+const scoreScale = d3.scaleLinear().domain([1, UMBRAL, 7]).range([COLOR.coral, '#E9EBEF', COLOR.menta]).clamp(true);
+
+// ── util ──
+const fmt = v => (v !== null && v !== undefined && !isNaN(v)) ? v.toFixed(2).replace('.', ',') : '—';
+const fmt1 = v => (v !== null && v !== undefined && !isNaN(v)) ? v.toFixed(1).replace('.', ',') : '—';
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+// ── tooltip ──
+const tip = document.getElementById('tip');
+function showTip(html, e) { tip.innerHTML = html; tip.classList.add('on'); moveTip(e); }
+function moveTip(e) {
+  const x = e.clientX + 14, y = e.clientY + 16, w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = (x + w > innerWidth ? e.clientX - w - 14 : x) + 'px';
+  tip.style.top = (y + h > innerHeight ? e.clientY - h - 14 : y) + 'px';
+}
+function hideTip() { tip.classList.remove('on'); }
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  PREPARACIÓN DE DATOS (separada del render)
+// ══════════════════════════════════════════════════════════════════════════════
+function mean(vals) { const v = vals.filter(x => x != null && !isNaN(x)); return v.length ? v.reduce((a,b)=>a+b,0)/v.length : null; }
+function std(vals) { const v = vals.filter(x => x != null && !isNaN(x)); if (v.length < 2) return null; const m = mean(v); return Math.sqrt(v.reduce((a,b)=>a+(b-m)**2,0)/v.length); }
+
+function filterRecs(tipo) {
+  const recs = (state.data && state.data[tipo]) || [];
+  return recs.filter(r =>
+    (!state.filters.entidad.size || state.filters.entidad.has(r.entidad)) &&
+    (!state.filters.region.size || state.filters.region.has(r.region)));
+}
+
+function computeDim(tipo) {
+  const recs = filterRecs(tipo);
+  const labels = tipo === 'formalizacion' ? state.data.preguntas_formalizacion : state.data.preguntas_seguimiento;
+  const prefix = tipo === 'formalizacion' ? 'F' : 'S';
+  const all = recs.flatMap(r => r.scores.filter(s => s != null && !isNaN(s)));
+  const perQ = labels.map((label, i) => {
+    const vs = recs.map(r => r.scores[i]).filter(s => s != null && !isNaN(s));
+    return { id: prefix + (i+1), label, prom: mean(vs), n: vs.length, min: vs.length?Math.min(...vs):null, max: vs.length?Math.max(...vs):null };
+  });
+  const ents = [...new Set(recs.map(r => r.entidad).filter(Boolean))];
+  const perEnt = ents.map(e => {
+    const er = recs.filter(r => r.entidad === e);
+    const vs = er.flatMap(r => r.scores.filter(s => s != null && !isNaN(s)));
+    return { entidad: e, prom: mean(vs), n: er.length, std: std(vs), min: vs.length?Math.min(...vs):null, max: vs.length?Math.max(...vs):null };
+  });
+  const regs = [...new Set(recs.map(r => r.region).filter(Boolean))];
+  const perReg = regs.map(reg => {
+    const rr = recs.filter(r => r.region === reg);
+    const vs = rr.flatMap(r => r.scores.filter(s => s != null && !isNaN(s)));
+    return { region: reg, prom: mean(vs), n: rr.length };
+  });
+  return { prom: mean(all), perQ, perEnt, perReg, recs };
+}
+
+function computeSost() {
+  const labels = (state.data && state.data.preguntas_sostenibilidad) || [];
+  let recs = (state.data && state.data.sostenibilidad) || [];
+  if (state.filters.entidad.size) recs = recs.filter(r => state.filters.entidad.has(r.entidad));
+  const all = recs.flatMap(r => r.scores.filter(s => s != null && !isNaN(s)));
+  return { recs, labels, prom: mean(all) };
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  FILTROS
+// ══════════════════════════════════════════════════════════════════════════════
+function setupFilters() {
+  const recs = [...(state.data.formalizacion||[]), ...(state.data.seguimiento||[])];
+  const entities = [...new Set(recs.map(r=>r.entidad).filter(Boolean))].sort();
+  const regions = [...new Set(recs.map(r=>r.region).filter(Boolean))].sort((a,b)=>geoRank(a)-geoRank(b));
+
+  buildDropdown('entidad', entities, v => v);
+  buildDropdown('region', regions, shortRegion);
+
+  document.getElementById('btn-clear').addEventListener('click', () => {
+    state.filters.entidad.clear(); state.filters.region.clear();
+    document.querySelectorAll('.dd-panel input').forEach(i => i.checked = false);
+    syncToolbar(); render();
+  });
+}
+
+// Constructor genérico de desplegable con "Seleccionar todos" (checkbox múltiple)
+function buildDropdown(key, items, shortFn) {
+  const panel = document.getElementById('dd-'+key+'-panel');
+  const btn = document.getElementById('dd-'+key+'-btn');
+  panel.innerHTML = '';
+  const allL = document.createElement('label'); allL.className = 'dd-item all';
+  const allCb = document.createElement('input'); allCb.type = 'checkbox';
+  allCb.addEventListener('change', () => {
+    panel.querySelectorAll('input.opt-cb').forEach(cb => { cb.checked = allCb.checked; if (allCb.checked) state.filters[key].add(cb.value); else state.filters[key].delete(cb.value); });
+    syncToolbar(); render();
+  });
+  allL.appendChild(allCb); allL.appendChild(document.createTextNode('Seleccionar todos')); panel.appendChild(allL);
+  items.forEach(it => {
+    const l = document.createElement('label'); l.className = 'dd-item';
+    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.className = 'opt-cb'; cb.value = it;
+    cb.addEventListener('change', () => {
+      if (cb.checked) state.filters[key].add(it); else state.filters[key].delete(it);
+      allCb.checked = panel.querySelectorAll('input.opt-cb:checked').length === items.length;
+      syncToolbar(); render();
+    });
+    l.appendChild(cb); l.appendChild(document.createTextNode(shortFn(it))); l.title = it; panel.appendChild(l);
+  });
+  btn.addEventListener('click', ev => { ev.stopPropagation(); panel.classList.toggle('open'); btn.setAttribute('aria-expanded', panel.classList.contains('open')); });
+  document.addEventListener('click', e => { if (!document.getElementById('dd-'+key).contains(e.target)) { panel.classList.remove('open'); btn.setAttribute('aria-expanded','false'); } });
+}
+
+function updateDdBtn(key, shortFn, plural) {
+  const n = state.filters[key].size;
+  const btn = document.getElementById('dd-'+key+'-btn');
+  btn.firstChild.textContent = n === 0 ? 'Todas ' : (n === 1 ? shortFn([...state.filters[key]][0]) + ' ' : n + ' ' + plural + ' ');
+  btn.classList.toggle('active', n > 0);
+}
+
+function syncToolbar() {
+  updateDdBtn('entidad', v => v, 'entidades');
+  updateDdBtn('region', shortRegion, 'regiones');
+  const total = state.filters.entidad.size + state.filters.region.size;
+  document.getElementById('btn-clear').hidden = total === 0;
+  document.getElementById('h-tag').textContent = total === 0 ? 'Vista general' : total + (total === 1 ? ' filtro activo' : ' filtros activos');
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  RENDER MAESTRO
+// ══════════════════════════════════════════════════════════════════════════════
+function render() {
+  const f = computeDim('formalizacion');
+  const s = computeDim('seguimiento');
+  const sost = computeSost();
+  const pg = (f.prom != null && s.prom != null) ? (f.prom + s.prom)/2 : (f.prom != null ? f.prom : s.prom);
+  renderHero(f, s, sost, pg);
+  renderDumbbell(f, s);
+  renderLollipop(state.tabQ);
+  renderSost(sost);
+  renderRegion(f, s);
+  renderResponse();
+}
+
+// ── HERO ──
+function renderHero(f, s, sost, pg) {
+  const nEnt = [...new Set([...f.perEnt, ...s.perEnt].map(e=>e.entidad))].length;
+  const story = document.getElementById('hero-story');
+  if (pg == null) { story.textContent = 'Sin datos para la selección actual.'; document.getElementById('kpi-row').innerHTML = ''; return; }
+  const dumb = entityDumbbell(f, s);
+  const lider = dumb.length ? dumb[0] : null;
+  const rel = pg >= UMBRAL ? `<span class="hl-azul">sobre</span> el umbral de referencia` : `<span class="hl-coral">bajo</span> el umbral de referencia`;
+  story.innerHTML = `El piloto evaluó a <strong>${nEnt} ${nEnt===1?'entidad patrocinadora':'entidades patrocinadoras'}</strong> con un desempeño general de <strong class="hl-azul">${fmt(pg)}</strong> de 7, ${rel} de 5,0.` +
+    (lider ? ` <strong>${lider.entidad}</strong> lidera la evaluación de ejecutivos.` : '');
+
+  const nF = f.perEnt.reduce((a,e)=>a+e.n,0), nS = s.perEnt.reduce((a,e)=>a+e.n,0);
+  const cards = [
+    { label: 'Promedio general', val: fmt(pg), unit: '/7', note: 'Formalización + Ejecución', hero: true },
+    { label: 'Formalización', val: fmt(f.prom), note: `${nF} evaluaciones`, dot: COLOR.azul },
+    { label: 'Ejecución y Monitoreo', val: fmt(s.prom), note: `${nS} evaluaciones`, dot: COLOR.cian },
+    { label: 'Sostenibilidad', val: fmt(sost.prom), note: `${sost.recs.length} de ${nEnt} entidades`, tag: 'Auto-declarado' }
+  ];
+  document.getElementById('kpi-row').innerHTML = cards.map(c => `
+    <div class="kpi${c.hero?' hero':''}">
+      <div class="k-label">${c.dot?`<span class="k-dot" style="background:${c.dot}"></span>`:''}${c.label}${c.tag?`<span class="k-tag">${c.tag}</span>`:''}</div>
+      <div class="k-val">${c.val}${c.unit?`<span class="k-unit">${c.unit}</span>`:''}</div>
+      <div class="k-note">${c.note}</div>
+    </div>`).join('');
+}
+
+function entityDumbbell(f, s) {
+  const ents = [...new Set([...f.perEnt, ...s.perEnt].map(e=>e.entidad))];
+  return ents.map(e => {
+    const ef = f.perEnt.find(x=>x.entidad===e), es = s.perEnt.find(x=>x.entidad===e);
+    const form = ef?ef.prom:null, seg = es?es.prom:null;
+    const gen = (form!=null&&seg!=null)?(form+seg)/2:(form!=null?form:seg);
+    return { entidad: e, form, seg, gen, nForm: ef?ef.n:0, nSeg: es?es.n:0 };
+  }).filter(d => d.gen != null).sort((a,b)=>b.gen-a.gen);
+}
+
+// ── DUMBBELL ──
+function renderDumbbell(f, s) {
+  const data = entityDumbbell(f, s);
+  document.getElementById('legend-dumbbell').innerHTML =
+    `<div class="lg"><span class="lg-dot" style="background:${COLOR.azul}"></span>Formalización</div>
+     <div class="lg"><span class="lg-dot" style="background:${COLOR.cian}"></span>Ejecución y Monitoreo</div>
+     <div class="lg" style="color:var(--muted)"><span class="lg-line"></span>Umbral 5,0</div>`;
+  const el = document.getElementById('chart-dumbbell'); el.innerHTML = '';
+  if (!data.length) { el.innerHTML = '<p style="color:var(--muted);font-size:13px">Sin datos para la selección.</p>'; buildDumbbellTable([]); return; }
+  const m = { top: 16, right: 34, bottom: 34, left: 132 };
+  const W = Math.max(el.clientWidth, 420), rowH = 50;
+  const H = data.length * rowH + m.top + m.bottom;
+  const iw = W - m.left - m.right;
+  const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role','img');
+  const g = svg.append('g').attr('transform', `translate(${m.left},${m.top})`);
+  const x = d3.scaleLinear().domain([1, 7]).range([0, iw]);
+
+  g.append('g').attr('transform', `translate(0,${data.length*rowH})`).call(d3.axisBottom(x).ticks(7).tickSize(0).tickPadding(9))
+    .call(ax => ax.select('.domain').remove()).call(ax => ax.selectAll('text').attr('font-size',12).attr('fill',COLOR.muted));
+  g.append('line').attr('x1',x(UMBRAL)).attr('x2',x(UMBRAL)).attr('y1',-4).attr('y2',data.length*rowH).attr('stroke',COLOR.faint).attr('stroke-dasharray','3,3').attr('stroke-width',1);
+
+  const rows = g.selectAll('.row').data(data).join('g').attr('class','row').attr('transform',(d,i)=>`translate(0,${i*rowH + rowH/2})`);
+  rows.append('text').attr('x',-m.left+4).attr('y',0).attr('dominant-baseline','middle').attr('font-size',15).attr('font-weight',600).attr('fill',COLOR.ink).text(d=>d.entidad);
+  rows.filter(d=>d.form!=null&&d.seg!=null).append('line')
+    .attr('x1',d=>x(Math.min(d.form,d.seg))).attr('x2',d=>x(Math.min(d.form,d.seg))).attr('y1',0).attr('y2',0)
+    .attr('stroke',COLOR.hair).attr('stroke-width',3).attr('stroke-linecap','round')
+    .transition().duration(500).attr('x2',d=>x(Math.max(d.form,d.seg)));
+  const dot = (key, color) => rows.filter(d=>d[key]!=null).append('circle')
+    .attr('cx',d=>x(d[key])).attr('cy',0).attr('r',0).attr('fill',color).attr('stroke','#fff').attr('stroke-width',2)
+    .transition().delay(220).duration(360).attr('r',6.5);
+  dot('form', COLOR.azul); dot('seg', COLOR.cian);
+  rows.append('text').attr('x',iw+6).attr('y',0).attr('dominant-baseline','middle').attr('text-anchor','start')
+    .attr('font-size',14).attr('font-weight',700).attr('fill',COLOR.ink).attr('font-variant-numeric','tabular-nums')
+    .attr('opacity',0).text(d=>fmt1(d.gen)).transition().delay(400).duration(300).attr('opacity',1);
+  rows.append('rect').attr('x',-m.left).attr('y',-rowH/2).attr('width',W).attr('height',rowH).attr('fill','transparent')
+    .on('mousemove',(e,d)=>showTip(`<div class="tt-h">${d.entidad}</div>
+      <div><span style="color:${COLOR.azul}">●</span> Formalización: <b>${fmt(d.form)}</b> · ${d.nForm} eval.</div>
+      <div><span style="color:${COLOR.cian}">●</span> Ejecución: <b>${fmt(d.seg)}</b> · ${d.nSeg} eval.</div>
+      <div class="tt-muted">General: ${fmt(d.gen)}</div>`, e)).on('mouseleave',hideTip);
+
+  buildDumbbellTable(data);
+}
+function buildDumbbellTable(data) {
+  const t = document.getElementById('tbl-dumbbell');
+  t.innerHTML = `<thead><tr><th>Entidad</th><th class="num">Formalización</th><th class="num">Ejecución</th><th class="num">General</th></tr></thead>
+    <tbody>${data.map(d=>`<tr><td>${d.entidad}</td><td class="num">${fmt(d.form)}</td><td class="num">${fmt(d.seg)}</td><td class="num">${fmt(d.gen)}</td></tr>`).join('')}</tbody>`;
+}
+
+// ── BARRAS por pregunta ──
+function renderLollipop(tipo) {
+  const dim = computeDim(tipo);
+  const el = document.getElementById('chart-lollipop'); el.innerHTML = '';
+  const data = dim.perQ;
+  document.querySelectorAll('#tabs-q .tab').forEach(b => { b.classList.toggle('active', b.dataset.tab===tipo); b.onclick = () => { state.tabQ = b.dataset.tab; renderLollipop(b.dataset.tab); }; });
+  if (!data.length || data.every(d=>d.prom==null)) { el.innerHTML = '<p style="color:var(--muted);font-size:13px">Sin datos para la selección.</p>'; return; }
+  const m = { top: 26, right: 20, bottom: 96, left: 30 };
+  const W = Math.max(el.clientWidth, 420), H = 320;
+  const iw = W - m.left - m.right, ih = H - m.top - m.bottom;
+  const svg = d3.select(el).append('svg').attr('width',W).attr('height',H);
+  const g = svg.append('g').attr('transform',`translate(${m.left},${m.top})`);
+  const x = d3.scaleBand().domain(data.map(d=>d.id)).range([0,iw]).padding(0.4);
+  const y = d3.scaleLinear().domain([0,7]).range([ih,0]);
+  // eje y hairline
+  g.append('g').call(d3.axisLeft(y).ticks(7).tickSize(0).tickPadding(8)).call(ax=>ax.select('.domain').remove()).call(ax=>ax.selectAll('text').attr('font-size',12).attr('fill',COLOR.muted));
+  // barras (grosor acotado, centradas; cap superior redondeado)
+  const bw = Math.min(x.bandwidth(), 30);
+  const item = g.selectAll('.bar').data(data).join('g').attr('class','bar').attr('transform',d=>`translate(${x(d.id)+x.bandwidth()/2},0)`);
+  item.filter(d=>d.prom!=null).append('rect')
+    .attr('x',-bw/2).attr('width',bw).attr('rx',4)
+    .attr('y',ih).attr('height',0).attr('fill',d=>scoreScale(d.prom))
+    .transition().duration(550).ease(d3.easeCubicOut)
+    .attr('y',d=>y(d.prom)).attr('height',d=>ih-y(d.prom));
+  // línea umbral por encima de las barras
+  g.append('line').attr('x1',0).attr('x2',iw).attr('y1',y(UMBRAL)).attr('y2',y(UMBRAL)).attr('stroke',COLOR.faint).attr('stroke-dasharray','4,3').attr('stroke-width',1);
+  g.append('text').attr('x',iw).attr('y',y(UMBRAL)-6).attr('text-anchor','end').attr('font-size',12).attr('fill',COLOR.muted).text('umbral 5,0');
+  // valor sobre la barra
+  item.filter(d=>d.prom!=null).append('text').attr('x',0).attr('y',d=>y(d.prom)-9).attr('text-anchor','middle')
+    .attr('font-size',14).attr('font-weight',700).attr('fill',COLOR.ink).attr('font-variant-numeric','tabular-nums')
+    .attr('opacity',0).text(d=>fmt(d.prom)).transition().delay(430).duration(260).attr('opacity',1);
+  // id
+  item.append('text').attr('x',0).attr('y',ih+18).attr('text-anchor','middle').attr('font-size',13).attr('font-weight',700).attr('fill',COLOR.ink).text(d=>d.id);
+  // texto pregunta
+  item.append('foreignObject').attr('x',-x.step()/2+6).attr('y',ih+24).attr('width',x.step()-12).attr('height',68)
+    .append('xhtml:div').attr('xmlns','http://www.w3.org/1999/xhtml')
+    .style('font-size','11.5px').style('line-height','1.34').style('color',COLOR.muted).style('text-align','center').style('overflow','hidden').style('max-height','66px')
+    .html(d=>esc(d.label));
+  // hit target
+  item.append('rect').attr('x',-x.step()/2).attr('y',0).attr('width',x.step()).attr('height',ih).attr('fill','transparent')
+    .on('mousemove',(e,d)=>showTip(`<div class="tt-h">${d.id}</div><div class="tt-muted" style="margin-bottom:4px">${esc(d.label)}</div>
+      Promedio: <b>${fmt(d.prom)}</b><br>Mín ${d.min ?? '—'} · Máx ${d.max ?? '—'} · n=${d.n}`, e)).on('mouseleave',hideTip);
+}
+
+// ── SOSTENIBILIDAD (dot matrix) ──
+function renderSost(sost) {
+  const { recs, labels } = sost;
+  const el = document.getElementById('chart-sost'); el.innerHTML = '';
+  const evEl = document.getElementById('sost-evidencias'); evEl.innerHTML = '';
+  const universe = [...new Set([...(state.data.formalizacion||[]), ...(state.data.seguimiento||[])].map(r=>r.entidad))];
+  const sin = universe.filter(e => !(state.data.sostenibilidad||[]).some(r=>r.entidad===e));
+  const noteEl = document.getElementById('sost-note');
+  let note = `Encuesta de <strong>auto-evaluación</strong>: una respuesta por entidad (resultados referenciales).`;
+  if (sin.length) note += ` No respondieron: <strong>${sin.join(', ')}</strong>.`;
+  const other = state.filters.region.size;
+  if (other) note += ` El filtro de región no aplica a esta encuesta (no tiene ese desglose); solo responde al filtro de entidad.`;
+  noteEl.innerHTML = note; noteEl.className = 'sost-note' + (other ? ' warn' : '');
+
+  if (!recs.length) { el.innerHTML = '<p style="color:var(--muted);font-size:13px">Sin datos de sostenibilidad para la selección.</p>'; return; }
+
+  const ids = labels.map((_,i)=>'SO'+(i+1));
+  const m = { top: 34, right: 34, bottom: 92, left: 132 };
+  const availW = Math.max(el.clientWidth, 480) - m.left - m.right;
+  const colW = Math.max(70, Math.min(130, availW / ids.length));
+  const rowH = 46;
+  const H = recs.length * rowH + m.top + m.bottom;
+  const svg = d3.select(el).append('svg').attr('width', m.left + colW*ids.length + m.right).attr('height', H);
+  const g = svg.append('g').attr('transform',`translate(${m.left},${m.top})`);
+  ids.forEach((id,i)=>{
+    const cx = i*colW + colW/2;
+    g.append('text').attr('x',cx).attr('y',-14).attr('text-anchor','middle').attr('font-size',11.5).attr('font-weight',800).attr('fill',COLOR.azul).text(id);
+    g.append('foreignObject').attr('x',i*colW+4).attr('y',recs.length*rowH+12).attr('width',colW-8).attr('height',72)
+      .append('xhtml:div').attr('xmlns','http://www.w3.org/1999/xhtml')
+      .style('font-size','11px').style('line-height','1.32').style('color',COLOR.muted).style('text-align','center').style('overflow','hidden').style('max-height','70px')
+      .html('<b style="color:'+COLOR.azul+'">'+id+'.</b> '+esc(labels[i]));
+  });
+  recs.forEach((r,ri)=>{
+    const cy = ri*rowH + rowH/2;
+    g.append('text').attr('x',-m.left+4).attr('y',cy).attr('dominant-baseline','middle').attr('font-size',15).attr('font-weight',600).attr('fill',COLOR.ink).text(r.entidad);
+    r.scores.forEach((v,ci)=>{
+      const cx = ci*colW + colW/2;
+      const has = v != null && !isNaN(v);
+      const gg = g.append('g').attr('transform',`translate(${cx},${cy})`);
+      gg.append('circle').attr('r',0).attr('fill',has?scoreScale(v):'#F2F3F6').attr('stroke','#fff').attr('stroke-width',2)
+        .transition().delay(ri*40+ci*30).duration(300).attr('r',15);
+      gg.append('text').attr('text-anchor','middle').attr('dominant-baseline','central').attr('font-size',15).attr('font-weight',700)
+        .attr('fill',has?(v>5?'#12352C':'#5A1512'):COLOR.faint).attr('opacity',0).text(has?v:'—')
+        .transition().delay(ri*40+ci*30+150).duration(220).attr('opacity',1);
+      gg.append('circle').attr('r',18).attr('fill','transparent')
+        .on('mousemove',e=>showTip(`<div class="tt-h">${r.entidad} · ${ids[ci]}</div><div class="tt-muted" style="margin-bottom:4px">${esc(labels[ci])}</div>Puntaje: <b>${has?v:'—'}</b> / 7`,e)).on('mouseleave',hideTip);
+    });
+    const prom = mean(r.scores);
+    g.append('text').attr('x',ids.length*colW+2).attr('y',cy).attr('dominant-baseline','middle').attr('font-size',14).attr('font-weight',700).attr('fill',COLOR.muted).attr('font-variant-numeric','tabular-nums').text(fmt1(prom));
+  });
+
+  const conEv = recs.filter(r => r.evidencia && r.evidencia.trim());
+  if (conEv.length) {
+    evEl.innerHTML = '<div class="ev-title">Evidencias y acciones declaradas</div>' + conEv.map(r =>
+      `<details class="ev"><summary><span class="ev-mark">▸</span>${r.entidad}<span class="ev-score">prom. ${fmt1(mean(r.scores))}</span></summary><div class="ev-body">${esc(r.evidencia)}</div></details>`).join('');
+  }
+}
+
+// ── REGIONAL (dot strip norte→sur) ──
+const REGIONS = [
+  ["Región de Arica y Parinacota","XV"],["Región de Tarapacá","I"],["Región de Antofagasta","II"],["Región de Atacama","III"],
+  ["Región de Coquimbo","IV"],["Región de Valparaíso","V"],["Región Metropolitana de Santiago","RM"],["Región del Libertador General Bernardo O'Higgins","VI"],
+  ["Región del Maule","VII"],["Región de Ñuble","XVI"],["Región del Biobío","VIII"],["Región de La Araucanía","IX"],
+  ["Región de Los Ríos","XIV"],["Región de Los Lagos","X"],["Región de Aysén del General Carlos Ibáñez del Campo","XI"],["Región de Magallanes y de la Antártica Chilena","XII"]
+];
+function geoRank(name){ if(name==='Nacional')return -1; const i=REGIONS.findIndex(r=>r[0]===name); return i===-1?999:i; }
+function shortRegion(n){ return n.replace('Región ','').replace('del ','').replace('de la ','').replace('de ','')
+  .replace(' del General Carlos Ibáñez del Campo','').replace(' y de la Antártica Chilena','').replace('Metropolitana de Santiago','Metropolitana').replace(" General Bernardo O'Higgins",''); }
+
+function renderRegion(f, s) {
+  const el = document.getElementById('chart-region'); el.innerHTML = '';
+  const map = {};
+  [...new Set([...f.perReg.map(r=>r.region), ...s.perReg.map(r=>r.region)])].forEach(reg=>{
+    const fr=f.perReg.find(r=>r.region===reg), sr=s.perReg.find(r=>r.region===reg);
+    const pf=fr?fr.prom:null, ps=sr?sr.prom:null;
+    map[reg]={ pf, ps, pg:(pf!=null&&ps!=null)?(pf+ps)/2:(pf!=null?pf:ps), nf:fr?fr.n:0, ns:sr?sr.n:0 };
+  });
+  const rows = Object.keys(map).filter(r=>map[r].pg!=null).sort((a,b)=>geoRank(a)-geoRank(b));
+  if (!rows.length) { el.innerHTML = '<p style="color:var(--muted);font-size:13px">Sin datos regionales para la selección.</p>'; buildRegionTable([]); return; }
+  const m = { top: 10, right: 44, bottom: 30, left: 190 };
+  const W = Math.max(el.clientWidth, 460), rowH = 30;
+  const H = rows.length*rowH + m.top + m.bottom;
+  const iw = W - m.left - m.right;
+  const svg = d3.select(el).append('svg').attr('width',W).attr('height',H);
+  const g = svg.append('g').attr('transform',`translate(${m.left},${m.top})`);
+  const x = d3.scaleLinear().domain([1,7]).range([0,iw]);
+  g.append('g').attr('transform',`translate(0,${rows.length*rowH})`).call(d3.axisBottom(x).ticks(7).tickSize(0).tickPadding(8)).call(ax=>ax.select('.domain').remove()).call(ax=>ax.selectAll('text').attr('font-size',12).attr('fill',COLOR.muted));
+  g.append('line').attr('x1',x(UMBRAL)).attr('x2',x(UMBRAL)).attr('y1',-2).attr('y2',rows.length*rowH).attr('stroke',COLOR.faint).attr('stroke-dasharray','3,3').attr('stroke-width',1);
+  const rg = g.selectAll('.rg').data(rows).join('g').attr('class','rg').attr('transform',(d,i)=>`translate(0,${i*rowH + rowH/2})`);
+  rg.append('text').attr('x',-m.left+4).attr('y',0).attr('dominant-baseline','middle').attr('font-size',14).attr('fill',d=>d==='Nacional'?COLOR.azul:COLOR.graphite).attr('font-weight',d=>d==='Nacional'?700:500).text(d=>d==='Nacional'?'Nacional':shortRegion(d));
+  rg.append('line').attr('x1',0).attr('x2',iw).attr('y1',0).attr('y2',0).attr('stroke',COLOR.hair).attr('stroke-width',1);
+  rg.append('circle').attr('cx',d=>x(map[d].pg)).attr('cy',0).attr('r',0).attr('fill',d=>scoreScale(map[d].pg)).attr('stroke','#fff').attr('stroke-width',2)
+    .transition().duration(400).delay((d,i)=>i*20).attr('r',7);
+  rg.append('text').attr('x',iw+6).attr('y',0).attr('dominant-baseline','middle').attr('font-size',11.5).attr('font-weight',700).attr('fill',COLOR.ink).attr('font-variant-numeric','tabular-nums').text(d=>fmt1(map[d].pg));
+  rg.append('rect').attr('x',-m.left).attr('y',-rowH/2).attr('width',W).attr('height',rowH).attr('fill','transparent')
+    .on('mousemove',(e,d)=>showTip(`<div class="tt-h">${d}</div>General: <b>${fmt(map[d].pg)}</b><br><span class="tt-muted">Formalización ${fmt(map[d].pf)} · Ejecución ${fmt(map[d].ps)}</span>`,e)).on('mouseleave',hideTip);
+  buildRegionTable(rows.map(r=>({region:r, ...map[r]})));
+}
+function buildRegionTable(data){
+  const t=document.getElementById('tbl-region');
+  t.innerHTML=`<thead><tr><th>Región</th><th class="num">General</th><th class="num">Formalización</th><th class="num">Ejecución</th></tr></thead>
+    <tbody>${data.map(d=>`<tr><td>${d.region}</td><td class="num">${fmt(d.pg)}</td><td class="num">${fmt(d.pf)}</td><td class="num">${fmt(d.ps)}</td></tr>`).join('')}</tbody>`;
+}
+
+// ── COBERTURA ──
+function renderResponse() {
+  const rr = state.resp; if (!rr) return;
+  document.getElementById('resp-sub').textContent =
+    `Se invitó a ${rr.total.total} ejecutivos/as; respondió el ${(rr.total.tasa*100).toFixed(0)}% (${rr.total.contestadas} respuestas).`;
+  const bar = (name, tasa, color) => `<div class="rrow"><div class="r-name" title="${name}">${name}</div>
+    <div class="r-track"><div class="r-fill" style="width:${(tasa*100).toFixed(0)}%;background:${color}"></div></div>
+    <div class="r-pct">${(tasa*100).toFixed(0)}%</div></div>`;
+  document.getElementById('resp-encuesta').innerHTML =
+    bar('Formalización', rr.formalizacion.tasa, COLOR.azul) + bar('Ejecución y Monitoreo', rr.seguimiento.tasa, COLOR.cian);
+  const ents = Object.entries(rr.por_entidad).sort((a,b)=>b[1].general.tasa-a[1].general.tasa);
+  document.getElementById('resp-entidad').innerHTML = ents.map(([e,d])=>{
+    const t=d.general.tasa; return bar(e.length>18?e.slice(0,16)+'…':e, t, t<0.5?COLOR.coral:COLOR.menta);
+  }).join('');
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  TABLA TOGGLES + INIT
+// ══════════════════════════════════════════════════════════════════════════════
+document.querySelectorAll('.table-toggle').forEach(btn => btn.addEventListener('click', () => {
+  const t = document.getElementById(btn.dataset.target); const hidden = t.hasAttribute('hidden');
+  if (hidden) t.removeAttribute('hidden'); else t.setAttribute('hidden','');
+  btn.textContent = hidden ? 'Ocultar tabla de datos' : 'Ver tabla de datos';
+}));
+
+let _rt;
+addEventListener('resize', () => { clearTimeout(_rt); _rt = setTimeout(() => { if (state.data) render(); }, 220); });
+
+function boot() {
+  const done = () => { document.getElementById('loading').style.opacity='0'; setTimeout(()=>document.getElementById('loading').style.display='none',400); };
+  const start = () => { setupFilters(); syncToolbar(); render(); done(); };
+  if (window.DATA_RECORDS && window.DATA_SUMMARY && window.DATA_RESPONSE_RATE) {
+    state.data = window.DATA_RECORDS; state.summary = window.DATA_SUMMARY; state.resp = window.DATA_RESPONSE_RATE;
+    try { start(); } catch(err){ console.error(err); document.getElementById('loading').innerHTML = `<div style="text-align:center;color:var(--graphite)">Error al construir el informe.<br><small>${err.message}</small></div>`; }
+  } else {
+    Promise.all([fetch('data/records.json').then(r=>r.json()), fetch('data/response_rate.json').then(r=>r.json()), fetch('data/summary.json').then(r=>r.json())])
+      .then(([a,b,c])=>{ state.data=a; state.resp=b; state.summary=c; try{start();}catch(err){console.error(err);} })
+      .catch(err=>{ document.getElementById('loading').innerHTML = `<div style="text-align:center;color:var(--graphite)">Error cargando datos.<br><small>${err.message}</small><br><br><span style="font-size:11px;color:var(--muted)">Ejecuta procesar_datos.py para inyectar los datos</span></div>`; });
+  }
+}
+(function(){
+  if (typeof d3 === 'undefined') {
+    const sc = document.createElement('script'); sc.src='https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js';
+    sc.onload = boot; sc.onerror = () => document.getElementById('loading').innerHTML = '<div style="text-align:center;color:var(--graphite)">No se pudo cargar D3.<br><small>Verifica vendor/d3.v7.min.js o la conexión</small></div>';
+    document.head.appendChild(sc);
+  } else boot();
+})();
+</script>
+</body>
+</html>
